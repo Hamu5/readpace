@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10-Day Book Reading Tracker</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));}</script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti for celebratory feedback -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        emerald: {
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth custom transitions for progress and checkboxes */
+        .progress-fill {
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .day-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .day-card:active {
+            transform: scale(0.99);
+        }
+        /* Hide scrollbar cleanly where needed */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen pb-16 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30">
+                    <!-- Book Icon SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold leading-tight tracking-tight">ReadPace</h1>
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Daily Reading Tracker</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="toggleSettingsBtn" type="button" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Goal Settings" aria-label="Goal Settings">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                </button>
+                <button id="openResetModalBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-xl mx-auto px-4 pt-5 space-y-5">
+
+        <!-- Custom Settings Drawer (Hidden by default) -->
+        <section id="settingsPanel" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-indigo-200 dark:border-indigo-900/60 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                    <span>Customize Reading Plan</span>
+                </h2>
+                <button id="closeSettingsBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">Done</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="totalPagesInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total Book Pages</label>
+                    <input type="number" id="totalPagesInput" min="10" max="5000" value="250" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="pagesPerDayInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Pages Per Day</label>
+                    <input type="number" id="pagesPerDayInput" min="1" max="500" value="25" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+                <p id="planPreviewText" class="text-xs text-slate-500 dark:text-slate-400">Plan: 10 days total</p>
+                <button id="applySettingsBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                    Update Plan
+                </button>
+            </div>
+        </section>
+
+        <!-- Dashboard Overview Card -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+            <!-- Editable Book Title -->
+            <div>
+                <label for="bookTitleInput" class="block text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">Currently Reading</label>
+                <div class="relative flex items-center">
+                    <input type="text" id="bookTitleInput" placeholder="Tap to enter your book title..." class="w-full text-lg sm:text-xl font-bold bg-transparent border-b border-dashed border-slate-300 dark:border-slate-700 focus:border-indigo-500 focus:outline-none pb-1 pr-7 text-slate-900 dark:text-white placeholder:text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute right-1 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Progress Bar & Percentage -->
+            <div class="space-y-2">
+                <div class="flex items-end justify-between">
+                    <div>
+                        <span id="percentText" class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0%</span>
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">completed</span>
+                    </div>
+                    <span id="statusBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                        Ready to start
+                    </span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
+                    <div id="progressBarFill" class="progress-fill h-full rounded-full bg-gradient-to-r from-indigo-500 via-indigo-600 to-emerald-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Key Metrics Grid -->
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-3 text-center">
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pages Read</p>
+                    <p class="text-sm sm:text-base font-bold mt-0.5">
+                        <span id="pagesReadText" class="text-indigo-600 dark:text-indigo-400">0</span>
+                        <span class="text-slate-400 font-normal">/</span>
+                        <span id="totalPagesText">250</span>
+                    </p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-3 text-center">
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Daily Pace</p>
+                    <p class="text-sm sm:text-base font-bold mt-0.5">
+                        <span id="dailyPaceText">25</span> <span class="text-xs font-normal text-slate-500">pgs</span>
+                    </p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-3 text-center">
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Days Left</p>
+                    <p id="daysRemainingText" class="text-sm sm:text-base font-bold mt-0.5 text-emerald-600 dark:text-emerald-400">10</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 30-Minute Focus Reading Timer Card -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 w-full sm:w-auto">
+                <div id="timerIconBox" class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">30-Min Session Timer</p>
+                    <p id="timerDisplay" class="text-2xl font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white">30:00</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button id="timerStartPauseBtn" type="button" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                    <span id="timerBtnLabel">Start</span>
+                </button>
+                <button id="timerResetBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors">
+                    Reset
+                </button>
+            </div>
+        </section>
+
+        <!-- Interactive Daily Checklist Section -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">Daily Reading Schedule</h2>
+                <span id="completedCountLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 of 10 days done</span>
+            </div>
+
+            <!-- Checklist Container populated by JS -->
+            <div id="checklistContainer" class="space-y-2.5"></div>
+        </section>
+
+        <!-- Overall Book Takeaways / Notes Section -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+                <label for="overallNotesInput" class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                    <span>Book Takeaways & Favorite Quotes</span>
+                </label>
+                <span id="saveIndicator" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 opacity-0 transition-opacity">Saved</span>
+            </div>
+            <textarea id="overallNotesInput" rows="3" placeholder="Jot down key ideas, character names, or memorable quotes as you read..." class="w-full rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-2.5 rounded-full shadow-lg border border-slate-700 text-xs font-semibold flex items-center gap-2 whitespace-nowrap">
+            <span id="toastIcon">🎉</span>
+            <span id="toastMessage">Great job!</span>
+        </div>
+    </div>
+
+    <!-- Custom Reset Confirmation Modal (Replaces native confirm()) -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+            <div class="w-11 h-11 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Reset Reading Progress?</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    This will uncheck all completed days and clear your daily notes. Your book title and page settings will remain intact unless you clear them.
+                </p>
+            </div>
+            <div class="flex items-center gap-2.5 pt-2">
+                <button id="cancelResetBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors">
+                    Cancel
+                </button>
+                <button id="confirmResetBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white shadow-sm transition-colors">
+                    Yes, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 10-Day Book Reading Tracker Application
+         * Handles state management, localStorage persistence, dynamic schedule calculation,
+         * 30-minute countdown timer, and interactive checklist UI.
+         */
+
+        const STORAGE_KEY = 'readpace_tracker_v1';
+
+        // Default application state
+        const defaultState = {
+            bookTitle: '',
+            totalPages: 250,
+            pagesPerDay: 25,
+            completedDays: [], // Array of day numbers e.g. [1, 2]
+            dayNotes: {},      // Object mapping day number -> note string
+            overallNotes: ''
+        };
+
+        let state = loadState();
+
+        // Timer variables
+        const INITIAL_TIMER_SECONDS = 30 * 60; // 30 minutes
+        let timerSeconds = INITIAL_TIMER_SECONDS;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        // DOM Elements
+        const bookTitleInput = document.getElementById('bookTitleInput');
+        const totalPagesInput = document.getElementById('totalPagesInput');
+        const pagesPerDayInput = document.getElementById('pagesPerDayInput');
+        const planPreviewText = document.getElementById('planPreviewText');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const applySettingsBtn = document.getElementById('applySettingsBtn');
+
+        const percentText = document.getElementById('percentText');
+        const statusBadge = document.getElementById('statusBadge');
+        const progressBarFill = document.getElementById('progressBarFill');
+        const pagesReadText = document.getElementById('pagesReadText');
+        const totalPagesText = document.getElementById('totalPagesText');
+        const dailyPaceText = document.getElementById('dailyPaceText');
+        const daysRemainingText = document.getElementById('daysRemainingText');
+        const completedCountLabel = document.getElementById('completedCountLabel');
+        const checklistContainer = document.getElementById('checklistContainer');
+        const overallNotesInput = document.getElementById('overallNotesInput');
+        const saveIndicator = document.getElementById('saveIndicator');
+
+        // Timer DOM
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerStartPauseBtn = document.getElementById('timerStartPauseBtn');
+        const timerBtnLabel = document.getElementById('timerBtnLabel');
+        const timerResetBtn = document.getElementById('timerResetBtn');
+
+        // Modal & Toast DOM
+        const openResetModalBtn = document.getElementById('openResetModalBtn');
+        const resetModal = document.getElementById('resetModal');
+        const cancelResetBtn = document.getElementById('cancelResetBtn');
+        const confirmResetBtn = document.getElementById('confirmResetBtn');
+        const toastBanner = document.getElementById('toastBanner');
+        const toastIcon = document.getElementById('toastIcon');
+        const toastMessage = document.getElementById('toastMessage');
+
+        /**
+         * Load state safely from localStorage
+         */
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return { ...defaultState };
+                const parsed = JSON.parse(raw);
+                return {
+                    ...defaultState,
+                    ...parsed,
+                    completedDays: Array.isArray(parsed.completedDays) ? parsed.completedDays : [],
+                    dayNotes: parsed.dayNotes && typeof parsed.dayNotes === 'object' ? parsed.dayNotes : {}
+                };
+            } catch (err) {
+                console.error('Failed to load state from localStorage:', err);
+                return { ...defaultState };
+            }
+        }
+
+        /**
+         * Save state to localStorage and flash subtle saved badge
+         */
+        let saveTimeout;
+        function saveState(showFlash = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                if (showFlash) {
+                    saveIndicator.classList.remove('opacity-0');
+                    clearTimeout(saveTimeout);
+                    saveTimeout = setTimeout(() => {
+                        saveIndicator.classList.add('opacity-0');
+                    }, 1500);
+                }
+            } catch (err) {
+                console.error('Failed to save state:', err);
+            }
+        }
+
+        /**
+         * Generate daily schedule array based on totalPages and pagesPerDay
+         */
+        function generateSchedule() {
+            const total = Math.max(1, Number(state.totalPages) || 250);
+            const pace = Math.max(1, Number(state.pagesPerDay) || 25);
+            const totalDays = Math.ceil(total / pace);
+            const schedule = [];
+
+            for (let day = 1; day <= totalDays; day++) {
+                const startPage = (day - 1) * pace + 1;
+                const endPage = Math.min(day * pace, total);
+                schedule.push({
+                    day,
+                    startPage,
+                    endPage,
+                    pageCount: endPage - startPage + 1
+                });
+            }
+            return schedule;
+        }
+
+        /**
+         * Show brief floating toast message
+         */
+        let toastTimeout;
+        function showToast(message, icon = '✨') {
+            toastMessage.textContent = message;
+            toastIcon.textContent = icon;
+            toastBanner.classList.remove('opacity-0', 'translate-y-3');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBanner.classList.add('opacity-0', 'translate-y-3');
+            }, 2600);
+        }
+
+        /**
+         * Trigger celebratory confetti burst
+         */
+        function triggerCelebration(isFullBook = false) {
+            if (typeof confetti !== 'function') return;
+            if (isFullBook) {
+                confetti({
+                    particleCount: 110,
+                    spread: 75,
+                    origin: { y: 0.6 }
+                });
+            } else {
+                confetti({
+                    particleCount: 35,
+                    spread: 50,
+                    origin: { y: 0.7 }
+                });
+            }
+        }
+
+        /**
+         * Render dashboard metrics and checklist
+         */
+        function renderApp() {
+            const schedule = generateSchedule();
+            const totalDays = schedule.length;
+
+            // Clean up any completedDays that exceed new totalDays
+            state.completedDays = state.completedDays.filter(d => d >= 1 && d <= totalDays);
+
+            // Calculate pages read
+            let pagesRead = 0;
+            schedule.forEach(item => {
+                if (state.completedDays.includes(item.day)) {
+                    pagesRead += item.pageCount;
+                }
+            });
+
+            const totalPages = Number(state.totalPages) || 250;
+            const percent = Math.min(100, Math.round((pagesRead / totalPages) * 100));
+            const daysCompletedCount = state.completedDays.length;
+            const daysLeft = Math.max(0, totalDays - daysCompletedCount);
+
+            // Update Dashboard UI
+            bookTitleInput.value = state.bookTitle;
+            totalPagesInput.value = state.totalPages;
+            pagesPerDayInput.value = state.pagesPerDay;
+            overallNotesInput.value = state.overallNotes;
+
+            percentText.textContent = `${percent}%`;
+            progressBarFill.style.width = `${percent}%`;
+            pagesReadText.textContent = pagesRead;
+            totalPagesText.textContent = totalPages;
+            dailyPaceText.textContent = state.pagesPerDay;
+            daysRemainingText.textContent = daysLeft;
+            completedCountLabel.textContent = `${daysCompletedCount} of ${totalDays} days done`;
+
+            // Update Status Badge
+            if (daysCompletedCount === 0) {
+                statusBadge.textContent = 'Ready to start';
+                statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300';
+            } else if (daysLeft === 0) {
+                statusBadge.textContent = 'Book Finished! 🏆';
+                statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+            } else {
+                statusBadge.textContent = 'On Track 🔥';
+                statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
+            }
+
+            // Render Checklist Cards
+            checklistContainer.innerHTML = '';
+            schedule.forEach(item => {
+                const isChecked = state.completedDays.includes(item.day);
+                const noteText = state.dayNotes[item.day] || '';
+                const hasNote = noteText.trim().length > 0;
+
+                const card = document.createElement('div');
+                card.className = `day-card rounded-2xl border p-3.5 sm:p-4 ${
+                    isChecked
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900/60'
+                        : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-2xs'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-3">
+                        <button type="button" data-day="${item.day}" class="toggle-day-btn flex items-center gap-3.5 text-left flex-1 min-w-0 py-0.5 focus:outline-none">
+                            <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border-2 transition-colors ${
+                                isChecked
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
+                            }">
+                                ${isChecked ? `
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="20 6 9 17 4 12"/>
+                                    </svg>
+                                ` : ''}
+                            </div>
+                            <div class="truncate">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-bold ${isChecked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'}">
+                                        Day ${item.day}
+                                    </span>
+                                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${
+                                        isChecked
+                                            ? 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+                                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                    }">
+                                        Pages ${item.startPage}–${item.endPage}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
+                                    ${hasNote ? `📝 ${escapeHtml(noteText)}` : `${item.pageCount} pages target`}
+                                </p>
+                            </div>
+                        </button>
+
+                        <button type="button" data-note-day="${item.day}" class="toggle-note-btn p-2 rounded-xl text-xs font-medium transition-colors shrink-0 ${
+                            hasNote
+                                ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60'
+                                : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }" title="Add daily reflection" aria-label="Add note for Day ${item.day}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Collapsible Daily Note Box -->
+                    <div id="note-drawer-${item.day}" class="hidden mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Day ${item.day} Quick Reflection</label>
+                        <input type="text" data-note-input="${item.day}" value="${escapeHtml(noteText)}" placeholder="What stood out in pages ${item.startPage}–${item.endPage}?" class="day-note-input w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                `;
+
+                checklistContainer.appendChild(card);
+            });
+
+            attachChecklistListeners();
+        }
+
+        /**
+         * Escape HTML characters for safe attribute/text rendering
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /**
+         * Attach event listeners to dynamically rendered checklist items
+         */
+        function attachChecklistListeners() {
+            document.querySelectorAll('.toggle-day-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const day = Number(btn.dataset.day);
+                    const schedule = generateSchedule();
+                    const idx = state.completedDays.indexOf(day);
+
+                    if (idx === -1) {
+                        state.completedDays.push(day);
+                        saveState(true);
+                        renderApp();
+
+                        if (state.completedDays.length === schedule.length) {
+                            triggerCelebration(true);
+                            showToast('Congratulations! You finished the entire book!', '🏆');
+                        } else {
+                            triggerCelebration(false);
+                            showToast(`Day ${day} complete! Keep the streak alive.`, '🎉');
+                        }
+                    } else {
+                        state.completedDays.splice(idx, 1);
+                        saveState(true);
+                        renderApp();
+                    }
+                });
+            });
+
+            document.querySelectorAll('.toggle-note-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const day = btn.dataset.noteDay;
+                    const drawer = document.getElementById(`note-drawer-${day}`);
+                    if (drawer) {
+                        drawer.classList.toggle('hidden');
+                        if (!drawer.classList.contains('hidden')) {
+                            const input = drawer.querySelector('input');
+                            if (input) input.focus();
+                        }
+                    }
+                });
+            });
+
+            document.querySelectorAll('.day-note-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const day = e.target.dataset.noteInput;
+                    state.dayNotes[day] = e.target.value;
+                    saveState(true);
+                });
+            });
+        }
+
+        // --- Event Listeners for Static Inputs & Controls ---
+
+        bookTitleInput.addEventListener('input', (e) => {
+            state.bookTitle = e.target.value;
+            saveState(true);
+        });
+
+        overallNotesInput.addEventListener('input', (e) => {
+            state.overallNotes = e.target.value;
+            saveState(true);
+        });
+
+        // Settings Panel Controls
+        toggleSettingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.toggle('hidden');
+            updatePlanPreview();
+        });
+
+        closeSettingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.add('hidden');
+        });
+
+        function updatePlanPreview() {
+            const p = Math.max(1, Number(totalPagesInput.value) || 250);
+            const d = Math.max(1, Number(pagesPerDayInput.value) || 25);
+            const days = Math.ceil(p / d);
+            planPreviewText.textContent = `Plan: ${days} day${days === 1 ? '' : 's'} total`;
+        }
+
+        totalPagesInput.addEventListener('input', updatePlanPreview);
+        pagesPerDayInput.addEventListener('input', updatePlanPreview);
+
+        applySettingsBtn.addEventListener('click', () => {
+            const newTotal = Math.max(1, Math.min(10000, Number(totalPagesInput.value) || 250));
+            const newPace = Math.max(1, Math.min(1000, Number(pagesPerDayInput.value) || 25));
+            state.totalPages = newTotal;
+            state.pagesPerDay = newPace;
+            saveState(true);
+            renderApp();
+            settingsPanel.classList.add('hidden');
+            showToast('Reading plan updated!', '📘');
+        });
+
+        // --- 30-Minute Session Timer Logic ---
+        function formatTime(secs) {
+            const m = Math.floor(secs / 60).toString().padStart(2, '0');
+            const s = (secs % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateTimerDisplay() {
+            timerDisplay.textContent = formatTime(timerSeconds);
+        }
+
+        timerStartPauseBtn.addEventListener('click', () => {
+            if (isTimerRunning) {
+                // Pause
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                timerBtnLabel.textContent = 'Resume';
+                timerStartPauseBtn.classList.replace('bg-amber-600', 'bg-indigo-600');
+                timerStartPauseBtn.classList.replace('hover:bg-amber-700', 'hover:bg-indigo-700');
+            } else {
+                // Start
+                if (timerSeconds <= 0) timerSeconds = INITIAL_TIMER_SECONDS;
+                isTimerRunning = true;
+                timerBtnLabel.textContent = 'Pause';
+                timerStartPauseBtn.classList.replace('bg-indigo-600', 'bg-amber-600');
+                timerStartPauseBtn.classList.replace('hover:bg-indigo-700', 'hover:bg-amber-700');
+
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    updateTimerDisplay();
+
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        timerBtnLabel.textContent = 'Start';
+                        timerStartPauseBtn.classList.replace('bg-amber-600', 'bg-indigo-600');
+                        timerStartPauseBtn.classList.replace('hover:bg-amber-700', 'hover:bg-indigo-700');
+                        triggerCelebration(false);
+                        showToast('30-minute reading session complete!', '⏰');
+                    }
+                }, 1000);
+            }
+        });
+
+        timerResetBtn.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerSeconds = INITIAL_TIMER_SECONDS;
+            updateTimerDisplay();
+            timerBtnLabel.textContent = 'Start';
+            timerStartPauseBtn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+            timerStartPauseBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+        });
+
+        // --- Reset Modal Controls ---
+        openResetModalBtn.addEventListener('click', () => {
+            resetModal.classList.remove('hidden');
+            resetModal.classList.add('flex');
+        });
+
+        cancelResetBtn.addEventListener('click', () => {
+            resetModal.classList.add('hidden');
+            resetModal.classList.remove('flex');
+        });
+
+        confirmResetBtn.addEventListener('click', () => {
+            state.completedDays = [];
+            state.dayNotes = {};
+            saveState(true);
+            renderApp();
+            resetModal.classList.add('hidden');
+            resetModal.classList.remove('flex');
+            showToast('Progress has been reset.', '🔄');
+        });
+
+        // Close modal on backdrop tap
+        resetModal.addEventListener('click', (e) => {
+            if (e.target === resetModal) {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            }
+        });
+
+        // Initial render on load
+        renderApp();
+    </script>
+</body>
+</html>
